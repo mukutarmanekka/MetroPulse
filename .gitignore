@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+.venv-*/
+venv/
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Data and generated artifacts
+data/raw/**
+data/processed/**
+data/quarantine/**
+!data/raw/tlc/.gitkeep
+!data/processed/.gitkeep
+!data/quarantine/.gitkeep
+*.parquet
+*.csv
+*.jsonl
+
+# Spark and logs
+spark-warehouse/
+metastore_db/
+derby.log
+logs/
+*.log
+*.out
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

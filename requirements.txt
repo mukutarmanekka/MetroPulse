@@ -1,0 +1,7 @@
+pyspark==4.3.0
+boto3>=1.35,<2
+python-dotenv>=1.0,<2
+psycopg[binary]>=3.2,<4
+pandas>=2.2,<4
+pyarrow>=18,<25
+pytest>=8,<10
