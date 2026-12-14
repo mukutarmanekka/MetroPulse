@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17.11
+    image: postgres:17.6
     container_name: metropulse-postgres
     restart: unless-stopped
     environment:
@@ -10,7 +10,7 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - metropulse_postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
       - ../docker/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-metropulse} -d ${POSTGRES_DB:-metropulse}"]
@@ -30,13 +30,11 @@ services:
       - "${MINIO_API_PORT:-9000}:9000"
       - "${MINIO_CONSOLE_PORT:-9001}:9001"
     volumes:
-      - metropulse_minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 15s
-      timeout: 10s
-      retries: 10
+      - object_store_data:/data
 
 volumes:
-  metropulse_postgres_data:
-  metropulse_minio_data:
+  postgres_data:
+    name: metropulse_postgres_data
+  object_store_data:
+    external: true
+    name: metropulse_object_store_data

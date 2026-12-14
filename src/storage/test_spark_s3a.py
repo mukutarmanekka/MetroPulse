@@ -8,7 +8,7 @@ load_dotenv()
 
 
 def main() -> None:
-    bucket = os.getenv("MINIO_BUCKET", "metropulse")
+    bucket = os.getenv("S3A_TEST_BUCKET", "metropulse")
     spark = get_spark("MetroPulse-S3A-Connectivity-Test")
     test_path = f"s3a://{bucket}/_connectivity_test"
 

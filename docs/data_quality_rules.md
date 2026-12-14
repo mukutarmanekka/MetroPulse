@@ -1,41 +1,47 @@
 # MetroPulse data quality rules
 
-## Principles
+## Core principles
 
-- Preserve source lineage and original source values.
-- Do not silently discard records because a value looks unusual.
-- Separate structural invalidity from analytical anomalies.
-- Make every exclusion or quarantine decision observable.
-- Keep rules versioned and documented.
+- Preserve immutable source files in Bronze.
+- Deduplicate exact source-row duplicates using a deterministic source hash.
+- Quarantine structural failures; do not silently delete unusual financial or distance values.
+- Keep source lineage, reporting period, and processing metadata.
+- Separate out-of-period trips from in-period analytics while retaining them for audit.
 
 ## Structural validation
 
-A trip is structurally invalid when required pickup/drop-off timestamps or
-pickup/drop-off location identifiers are missing or cannot be parsed.
+A record is quarantined when:
+- Pickup or drop-off timestamp is missing or cannot be parsed.
+- Drop-off occurs before pickup.
+- Pickup or drop-off location ID is missing.
+- A pickup or drop-off location ID cannot be resolved in the TLC zone lookup.
 
-Structurally invalid records go to the Silver quarantine output.
+## Anomaly flags (retained in Silver and the warehouse)
 
-## Anomaly flags
+- Trip distance less than or equal to zero: suspicious.
+- Trip distance greater than 100 miles: suspicious.
+- Trip distance greater than 1,000 miles: extreme.
+- Negative or missing fare: financial anomaly.
+- Negative or missing total amount: financial anomaly.
 
-The initial implementation flags, but does not automatically delete:
+Negative fares and totals are preserved exactly as sourced and flagged; they are not
+replaced with zero and are not discarded.
 
-- Negative, null, or unusually large trip distances.
-- Negative, null, or unusually large fare amounts.
-- Unmapped pickup or drop-off taxi zones.
-- Unusual trip durations and timestamp ordering.
+## Reporting-period handling
 
-Thresholds are provisional and must be reviewed against the TLC data dictionary
-before being treated as production rules.
+Use pickup date to assign the reporting period. Records whose pickup month differs
+from the requested reporting period are written to a separate Silver
+`out_of_period` output and marked with `is_reporting_period_anomaly`.
+Gold mobility views exclude those records from in-period reporting, while the
+warehouse retains them for audit and reconciliation.
 
-## Source-specific handling
+## Deduplication
 
-- Preserve source financial values.
-- Preserve additional source columns, including request_source when present.
-- Keep TLC LocationID 264 and 265 as source members.
-- Do not collapse source value 99 into NULL for rate-code handling.
-- Map missing and unmapped dimension members explicitly in the warehouse.
+Exact duplicate source records are identified by SHA-256 over the source columns.
+Only one copy is retained in Silver. The source Bronze object remains unchanged.
 
 ## Auditability
 
-Every run should record its reporting period, input object keys, rule version,
-row counts, quarantine count, start/end timestamps, and final status.
+Every run should record the reporting period, source object keys, rule version,
+input count, deduplicated count, Silver count, quarantine count, out-of-period
+count, and final status.

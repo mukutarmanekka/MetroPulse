@@ -2,41 +2,45 @@
 
 ## Dataset
 
-Logical dataset: `silver.tlc.silver_trips`
+Logical dataset: `silver.tlc.yellow_trips`
 
 Source: NYC TLC Yellow Taxi Trip Records and Taxi Zone Lookup.
 
-Initial reporting period: September 2026.
+Current local validation period: January 2024, read from the preserved Bronze
+object store. The previously used September 2026 source is a separate dataset
+and must be restored to the Bronze prefix before switching the local run period.
 
-Storage format: Parquet in MinIO.
+Storage format: Parquet in Silo/MinIO.
 
 ## Contract principles
 
-- Preserve all source columns unless a documented transformation is required.
-- Normalize pickup/drop-off timestamps to Spark timestamps.
-- Cast trip_distance and fare_amount to numeric types without overwriting source
-  lineage fields.
-- Add reporting_period and processed_at metadata.
-- Add is_structurally_valid, is_distance_anomaly, and is_fare_anomaly flags.
-- Enrich pickup and drop-off locations with TLC zone attributes.
-- Quarantine structurally invalid records.
-- Retain structurally valid anomalous records with flags.
+- Preserve source columns, including `request_source` when present.
+- Normalize pickup/drop-off timestamps and numeric measures.
+- Preserve original financial values.
+- Add `reporting_period`, `source_file`, `source_record_hash`, and
+  `processed_at`.
+- Enrich pickup/drop-off locations with borough, zone, and service-zone labels.
+- Quarantine missing timestamps, invalid chronology, missing locations, and
+  unmapped taxi-zone identifiers.
+- Deduplicate exact source-row duplicates by SHA-256 hash.
+- Retain anomalous distance/fare/total values with explicit boolean flags.
+- Write out-of-period records to a separate Silver prefix and mark them.
 
-## Expected location enrichment
+## Anomaly fields
 
-Pickup: pickup_borough, pickup_zone, pickup_service_zone.
+- `is_distance_anomaly`: null, zero/negative, or greater than 100 miles.
+- `is_distance_extreme`: greater than 1,000 miles.
+- `is_fare_anomaly`: null or negative fare.
+- `is_total_amount_anomaly`: null or negative total.
+- `is_reporting_period_anomaly`: pickup month differs from requested period.
 
-Drop-off: dropoff_borough, dropoff_zone, dropoff_service_zone.
+## Outputs
 
-## Output locations
+Valid Silver:
+`s3a://silver/batch/{run_id}/tlc/yellow_trips/`
 
-Valid Silver records:
-`s3a://metropulse/silver/tlc/silver_trips/`
+Structural quarantine:
+`s3a://quarantine/batch/{run_id}/tlc/yellow_trips/`
 
-Quarantined records:
-`s3a://metropulse/silver/tlc/quarantine/`
-
-## Compatibility note
-
-The TLC source schema can evolve. Validate the input schema and the current
-TLC data dictionary before promoting this contract to a production release.
+Out-of-period records:
+`s3a://silver/batch/{run_id}/tlc/out_of_period/`
