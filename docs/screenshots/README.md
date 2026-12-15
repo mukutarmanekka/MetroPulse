@@ -1,29 +1,33 @@
-# Dashboard sample images
+# MetroPulse dashboard screenshots
 
-These static previews are rendered from the current PostgreSQL Gold views for
-repository documentation. They are not browser captures of the interactive
-Streamlit application; the application itself remains available through
-scripts/run_dashboard.ps1.
+The screenshots below are captures of the running MetroPulse Streamlit dashboard
+using the January 2024 warehouse data. They show the actual application rather
+than generated preview pages.
 
 ## Mobility overview
 
-![MetroPulse mobility overview](dashboard-overview.png)
+![MetroPulse dashboard overview](dashboard-overview.webp)
 
-The overview uses actual January 2024 warehouse aggregates for trip volume,
-revenue, passenger count, average duration, daily demand, and hourly demand.
+The overview includes the date filter, mobility KPIs, daily trip demand, and
+hourly demand.
 
-## Pickup-zone analysis
+## Pickup-zone analysis and weather
 
-![MetroPulse pickup-zone analysis](dashboard-zone-analysis.png)
+![MetroPulse pickup-zone and weather analysis](dashboard-zone-analysis.webp)
 
-The zone view uses the ten highest-volume pickup zones from
-gold.zone_demand_summary.
+This view shows the leading pickup zones and the relationship between
+temperature and daily trip volume.
 
-## Regenerating the sample pages
+## Top routes
 
-With the local warehouse running and .env configured:
+![MetroPulse top routes](dashboard-top-routes.webp)
 
-    python scripts/render_dashboard_samples.py
+The route table compares pickup/drop-off boroughs and zones, trip counts,
+average distance, average duration, and average fare.
 
-The script writes HTML previews from the live Gold views. The checked-in PNG
-files were rendered from those generated pages with a Chromium-based browser.
+## Data quality
+
+![MetroPulse data quality](dashboard-data-quality.webp)
+
+The data-quality view reports period-level quality metrics and exposes
+out-of-period records retained for audit.
