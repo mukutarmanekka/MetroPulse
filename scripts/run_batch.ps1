@@ -33,7 +33,8 @@ $PeriodLine = Get-Content -LiteralPath ".env" | Where-Object { $_ -match "^TLC_R
 $Period = if ($PeriodLine) { $PeriodLine.Split("=", 2)[1] } else { "2024-01" }
 $RunIdLine = Get-Content -LiteralPath ".env" | Where-Object { $_ -match "^SILVER_RUN_ID=" } | Select-Object -Last 1
 $SilverRunId = if ($RunIdLine) { $RunIdLine.Split("=", 2)[1] } else { "local" }
-$PipelineRunId = (docker exec metropulse-postgres psql -q -U metropulse -d metropulse -t -A -c "INSERT INTO control.pipeline_runs (pipeline_name, reporting_period, status) VALUES ('MetroPulse batch', '$Period', 'STARTED') RETURNING run_id;").Trim()
+$PipelineRunOutput = docker exec metropulse-postgres psql -X -q -U metropulse -d metropulse -t -A -v ON_ERROR_STOP=1 -c "INSERT INTO control.pipeline_runs (pipeline_name, reporting_period, status) VALUES ('MetroPulse batch', '$Period', 'STARTED') RETURNING run_id;"
+$PipelineRunId = ($PipelineRunOutput | Where-Object { $_ -match '^\d+$' } | Select-Object -First 1)
 if (-not $PipelineRunId) { throw "Could not create pipeline audit record" }
 
 try {

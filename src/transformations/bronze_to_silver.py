@@ -4,6 +4,11 @@ from dotenv import load_dotenv
 from pyspark.sql import functions as F
 
 from src.storage.spark_session import get_spark
+from src.validation.spark_rules import (
+    deduplicate_source_rows,
+    out_of_period_condition,
+    valid_timestamp_condition,
+)
 
 load_dotenv()
 
@@ -83,7 +88,7 @@ def main() -> None:
             "source_record_hash",
             F.sha2(F.to_json(F.struct(*[F.col(name) for name in hash_fields])), 256),
         )
-        .dropDuplicates(["source_record_hash"])
+        .transform(lambda dataframe: deduplicate_source_rows(dataframe))
     )
 
     pickup_zones = zones.select(
@@ -105,13 +110,11 @@ def main() -> None:
         .join(dropoff_zones, "DOLocationID", "left")
         .withColumn(
             "is_reporting_period_anomaly",
-            F.date_format("tpep_pickup_datetime", "yyyy-MM") != F.col("reporting_period"),
+            out_of_period_condition("tpep_pickup_datetime", period),
         )
         .withColumn(
             "is_structurally_valid",
-            F.col("tpep_pickup_datetime").isNotNull()
-            & F.col("tpep_dropoff_datetime").isNotNull()
-            & (F.col("tpep_dropoff_datetime") >= F.col("tpep_pickup_datetime"))
+            valid_timestamp_condition("tpep_pickup_datetime", "tpep_dropoff_datetime")
             & F.col("PULocationID").isNotNull()
             & F.col("DOLocationID").isNotNull()
             & F.col("pickup_zone").isNotNull()

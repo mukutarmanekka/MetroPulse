@@ -85,16 +85,19 @@ def main() -> None:
         with connection.cursor() as cursor:
             cursor.execute("DELETE FROM staging.stg_trips WHERE reporting_period = %s", (period,))
 
-    jdbc_url = f"jdbc:postgresql://{db['host']}:{db['port']}/{db['dbname']}"
+    jdbc_url = (
+        f"jdbc:postgresql://{db['host']}:{db['port']}/{db['dbname']}"
+        "?sslmode=disable&connectTimeout=30&socketTimeout=600&tcpKeepAlive=true"
+    )
     properties = {
         "user": db["user"],
         "password": db["password"],
         "driver": "org.postgresql.Driver",
-        "batchsize": "5000",
+        "batchsize": "1000",
         "reWriteBatchedInserts": "true",
     }
     row_count = output.count()
-    output.repartition(4).write.mode("append").jdbc(
+    output.coalesce(1).write.mode("append").jdbc(
         jdbc_url, "staging.stg_trips", properties=properties
     )
     print(f"SILVER_SOURCE={silver_path}")
