@@ -20,6 +20,13 @@ analytics through a Streamlit dashboard.
    data quality, and weather-mobility analytics views.
 6. **Dashboard** â€” Streamlit + Plotly.
 
+
+## Dashboard preview
+
+![MetroPulse dashboard overview](docs/screenshots/dashboard-overview.png)
+
+See [the architecture diagram](docs/architecture.md) and [dashboard screenshot gallery](docs/screenshots/README.md) for the full system flow and dashboard views.
+
 ## Technology
 
 Python 3.13 Â· PySpark 4.3 Â· Java 17 Â· Hadoop 3.4.1 Windows utilities Â·
@@ -89,6 +96,37 @@ write/read access, Python compilation, and the unit test suite.
 5. Start the dashboard:
 
    `powershell -ExecutionPolicy Bypass -File scripts\run_dashboard.ps1`
+
+
+## Reproducible validation
+
+Run the fast local checks (Python compilation, config validation, and tests):
+
+    python scripts/validate_config.py
+    python -m compileall -q src dashboard tests scripts
+    python -m pytest -q tests
+
+The Spark quality tests cover deterministic source-hash deduplication,
+missing/reversed timestamps, and pickup dates outside the selected reporting
+month. The CI workflow runs these checks on pushes and pull requests and also
+validates the Docker Compose configuration.
+
+For a full local pipeline run followed by warehouse assertions:
+
+    powershell -ExecutionPolicy Bypass -File scripts\test_e2e.ps1
+
+This command expects Docker Desktop, a configured root .env file, and the
+Bronze source objects referenced by that configuration. To run only the
+warehouse assertions against an already completed run:
+
+    powershell -ExecutionPolicy Bypass -File scripts\test_e2e.ps1 -SkipPipeline
+
+## Dashboard preview
+
+![MetroPulse dashboard overview](docs/screenshots/dashboard-overview.png)
+
+See [the dashboard sample gallery](docs/screenshots/README.md) and
+[architecture diagram](docs/architecture.md) for more detail.
 
 ## Local services
 
