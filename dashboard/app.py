@@ -162,14 +162,15 @@ with right:
             filtered_weather,
             x="avg_temperature_c",
             y="trip_count",
-            size="total_precipitation_mm",
             hover_name="pickup_date",
+            hover_data={"total_precipitation_mm": ":.1f"},
             labels={
                 "avg_temperature_c": "Average temperature (Â°C)",
                 "trip_count": "Trips",
                 "total_precipitation_mm": "Precipitation (mm)",
             },
         )
+        fig.update_traces(marker={"size": 12})
         st.plotly_chart(fig, use_container_width=True)
     else:
         st.info("No matching weather observations for this date range.")
