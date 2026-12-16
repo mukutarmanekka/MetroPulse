@@ -60,12 +60,12 @@ jobs:
       - name: Run unit and data-quality tests
         run: python -m pytest -q tests
 
-      - name: Start MinIO integration service
+      - name: Start S3-compatible object-store integration service
         run: |
           docker run -d --name metropulse-minio -p 9000:9000 \
             -e MINIO_ROOT_USER=metropulse \
             -e MINIO_ROOT_PASSWORD=metropulse-secret \
-            minio/minio:RELEASE.2025-02-07T23-21-09Z server /data
+            pgsty/silo:latest server /data --console-address ":9001"
 
       - name: Wait for integration services
         env:
