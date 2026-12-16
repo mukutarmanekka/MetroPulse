@@ -258,8 +258,8 @@ def cleanup_stale_trips(key, period, start_date, end_date):
     with db() as conn:
         conn.execute("""DELETE FROM warehouse.fact_trips f
             WHERE f.source_file=%s AND f.reporting_period=%s
-              AND (%s IS NULL OR f.pickup_datetime::date >= %s::date)
-              AND (%s IS NULL OR f.pickup_datetime::date <= %s::date)
+              AND (%s::date IS NULL OR f.pickup_datetime::date >= %s::date)
+              AND (%s::date IS NULL OR f.pickup_datetime::date <= %s::date)
               AND NOT EXISTS
             (SELECT 1 FROM staging.stg_trips s WHERE s.source_file=f.source_file
              AND s.reporting_period=f.reporting_period AND s.source_record_hash=f.source_record_hash)""",
@@ -270,8 +270,8 @@ def cleanup_stale_weather(key, start_date=None, end_date=None):
     with db() as conn:
         conn.execute("""DELETE FROM warehouse.fact_weather_hourly f
             WHERE f.source_file=%s
-              AND (%s IS NULL OR (SELECT full_date FROM warehouse.dim_date WHERE date_key=f.date_key) >= %s::date)
-              AND (%s IS NULL OR (SELECT full_date FROM warehouse.dim_date WHERE date_key=f.date_key) <= %s::date)
+              AND (%s::date IS NULL OR (SELECT full_date FROM warehouse.dim_date WHERE date_key=f.date_key) >= %s::date)
+              AND (%s::date IS NULL OR (SELECT full_date FROM warehouse.dim_date WHERE date_key=f.date_key) <= %s::date)
               AND NOT EXISTS
             (SELECT 1 FROM staging.stg_weather_hourly s
              WHERE s.source_file=f.source_file AND s.source_record_hash=f.source_record_hash)""",
@@ -281,8 +281,8 @@ def cleanup_stale_weather(key, start_date=None, end_date=None):
 def reconcile(run_id, period, metrics):
     with db() as conn:
         warehouse = conn.execute("""SELECT COUNT(*) FROM warehouse.fact_trips
-            WHERE reporting_period=%s AND (%s IS NULL OR pickup_datetime::date >= %s::date)
-              AND (%s IS NULL OR pickup_datetime::date <= %s::date)""",
+            WHERE reporting_period=%s AND (%s::date IS NULL OR pickup_datetime::date >= %s::date)
+              AND (%s::date IS NULL OR pickup_datetime::date <= %s::date)""",
             (period,os.getenv("TLC_RANGE_START_DATE"),os.getenv("TLC_RANGE_START_DATE"),
              os.getenv("TLC_RANGE_END_DATE"),os.getenv("TLC_RANGE_END_DATE"))).fetchone()[0]
         expected = metrics["silver_rows"]

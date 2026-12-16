@@ -6,7 +6,8 @@ Apply these lowercase, hyphen-separated topics to the GitHub repository:
 - apache-spark
 - pyspark
 - postgresql
-- minio
+- silo
+- s3-compatible-storage
 - medallion-architecture
 - data-warehouse
 - etl-pipeline
@@ -18,10 +19,6 @@ Apply these lowercase, hyphen-separated topics to the GitHub repository:
 - big-data
 - analytics
 
-To apply them, open the repository on GitHub, choose Settings → General, and
-edit the Topics field in the repository's About section. Keep the list focused
-on the technologies and domain actually used by MetroPulse.
+To apply them, open the repository on GitHub, choose Settings > General, and edit the Topics field in the repository's About section.
 
-Note: this file records the proposed metadata values. The GitHub integration
-available to this session can read repository metadata but does not expose a
-repository-topics write operation, so it cannot apply these topics directly.
+Note: this file records the proposed metadata values. The GitHub integration available to this session does not expose a repository-topics write operation, so the topics may need to be applied through the repository settings UI.

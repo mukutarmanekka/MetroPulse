@@ -104,7 +104,7 @@ Run the fast local checks (Python compilation, config validation, and tests):
 
 The Spark quality tests cover deterministic source-hash deduplication,
 missing/reversed timestamps, and pickup dates outside the selected reporting
-month. CI also runs Spark-to-MinIO Parquet and Spark-to-PostgreSQL JDBC
+month. CI also runs Spark-to-S3-compatible-storage Parquet and Spark-to-PostgreSQL JDBC
 integration tests against disposable service containers.
 
 Verify that a controlled failure after warehouse writes is audited and
