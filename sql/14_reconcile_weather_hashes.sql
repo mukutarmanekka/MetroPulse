@@ -17,6 +17,9 @@ WITH matches AS (
      AND f.rain_mm IS NOT DISTINCT FROM s.rain_mm
      AND f.snowfall_cm IS NOT DISTINCT FROM s.snowfall_cm
      AND f.wind_speed_10m_kmh IS NOT DISTINCT FROM s.wind_speed_10m_kmh
+    WHERE s.source_file = :'source_key'
+      AND (NULLIF(:'start_date', '') IS NULL OR s.weather_timestamp::date >= NULLIF(:'start_date', '')::date)
+      AND (NULLIF(:'end_date', '') IS NULL OR s.weather_timestamp::date <= NULLIF(:'end_date', '')::date)
     GROUP BY s.ctid
 )
 UPDATE staging.stg_weather_hourly s

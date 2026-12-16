@@ -33,7 +33,11 @@ WITH matches AS (
       ON pz.location_id = s.pickup_location_id
     LEFT JOIN warehouse.dim_taxi_zone dz
       ON dz.location_id = s.dropoff_location_id
-    WHERE f.pickup_zone_key = CASE
+    WHERE s.source_file = :'source_key'
+      AND s.reporting_period = :'reporting_period'
+      AND (NULLIF(:'start_date', '') IS NULL OR s.pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+      AND (NULLIF(:'end_date', '') IS NULL OR s.pickup_datetime::date <= NULLIF(:'end_date', '')::date)
+      AND f.pickup_zone_key = CASE
               WHEN s.pickup_location_id IS NULL THEN -1
               WHEN s.pickup_location_id = 0 THEN -2
               ELSE COALESCE(pz.zone_key, -3)

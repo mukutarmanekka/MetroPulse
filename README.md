@@ -85,8 +85,11 @@ write/read access, Python compilation, and the unit test suite.
 3. Run the S3A connectivity test:
    powershell -ExecutionPolicy Bypass -File scripts\run_spark.ps1 src.storage.test_spark_s3a
 
-4. Run the full batch workflow:
+4. Run the incremental batch workflow (unchanged Bronze objects are skipped):
    powershell -ExecutionPolicy Bypass -File scripts\run_batch.ps1
+
+   Run a date-range backfill without rebuilding unrelated dates:
+   powershell -ExecutionPolicy Bypass -File scripts\run_batch.ps1 -Mode backfill -StartDate 2024-01-10 -EndDate 2024-01-20
 
 5. Start the dashboard:
    powershell -ExecutionPolicy Bypass -File scripts\run_dashboard.ps1
@@ -101,8 +104,34 @@ Run the fast local checks (Python compilation, config validation, and tests):
 
 The Spark quality tests cover deterministic source-hash deduplication,
 missing/reversed timestamps, and pickup dates outside the selected reporting
-month. The CI workflow runs these checks on pushes and pull requests and also
-validates the Docker Compose configuration.
+month. CI also runs Spark-to-MinIO Parquet and Spark-to-PostgreSQL JDBC
+integration tests against disposable service containers.
+
+Verify that a controlled failure after warehouse writes is audited and
+a retry reaches the same warehouse state:
+
+    powershell -ExecutionPolicy Bypass -File scripts\test_recovery.ps1
+
+Verify that running the same backfill twice leaves the warehouse snapshot
+unchanged:
+
+    powershell -ExecutionPolicy Bypass -File scripts\test_idempotency.ps1
+
+Run a reproducible Spark processing benchmark at increasing input sizes:
+
+    powershell -ExecutionPolicy Bypass -File scripts\run_benchmark.ps1 -Sizes "10000,100000,500000"
+
+The JSON benchmark report is written to artifacts/benchmark.json. A local
+warm-JVM run on Windows 11, Python 3.13.7, Spark 4.3.0, Java 17.0.21, and 20 logical CPUs produced:
+
+| Input rows | Duration | Rows / second |
+|---:|---:|---:|
+| 10,000 | 1.7856 s | 5,600 |
+| 100,000 | 0.7790 s | 128,373 |
+| 500,000 | 1.0677 s | 468,282 |
+
+These are workstation measurements for the benchmark's hash-and-aggregate
+workload, not a claim about end-to-end TLC pipeline throughput.
 
 For a full local pipeline run followed by warehouse assertions:
 
@@ -165,18 +194,27 @@ run uses rebuild-20261215, keeping pre-existing streaming outputs untouched.
 - src/ingestion/ — upload TLC and weather source files to Bronze.
 - src/transformations/ and src/transformation/ — trip and weather Silver transforms.
 - src/warehouse/ — Spark-to-PostgreSQL staging loaders.
-- src/validation/ and tests/ — reusable quality rules and unit tests.
-- sql/ — schemas, dimensions, facts, Gold views, and hash reconciliation.
+- src/operations/ — incremental batch orchestration, manifests, audit, and reconciliation.
+- src/validation/ and tests/ — data-quality rules, source schema contracts, unit tests, and integration tests.
+- sql/ — schemas, dimensions, facts, Gold views, hash reconciliation, and reliability metadata.
 - dashboard/ — Streamlit analytics application.
-- scripts/ — Windows launchers for ingestion, Spark, batch, and dashboard.
+- scripts/ — Windows launchers, end-to-end/idempotency checks, and performance benchmarks.
 
 ## Data quality and operations
 
+The batch runner is incremental by default, records per-run and per-stage
+metadata, reconciles source/Silver/warehouse counts, and supports date-bounded
+backfills. Failed runs do not advance the successful-source manifest, so the
+same scope can be safely retried. TLC and weather schema fingerprints are
+retained for drift investigation.
+
 See [data quality rules](docs/data_quality_rules.md),
 [Silver data contract](docs/silver_data_contract.md),
-[architecture notes](docs/architecture.md), and the
-[local runbook](docs/runbook.md). GitHub Actions runs the unit tests and
-Python compilation checks on pushes and pull requests.
+[architecture notes](docs/architecture.md),
+[local runbook](docs/runbook.md), and the
+[reliability and recovery guide](docs/reliability_runbook.md).
+GitHub Actions runs unit, Spark data-quality, and storage/warehouse integration
+tests on pull requests and pushes to the default branch.
 
 Raw datasets, local credentials, downloaded Windows utilities, Docker volumes,
 and generated Parquet files are excluded from Git. Never commit .env.

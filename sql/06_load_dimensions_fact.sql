@@ -7,10 +7,18 @@ FROM (
            pickup_borough AS borough, pickup_zone AS zone,
            pickup_service_zone AS service_zone
     FROM staging.stg_trips
+    WHERE source_file = :'source_key'
+      AND reporting_period = :'reporting_period'
+      AND (NULLIF(:'start_date', '') IS NULL OR pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+      AND (NULLIF(:'end_date', '') IS NULL OR pickup_datetime::date <= NULLIF(:'end_date', '')::date)
     UNION
     SELECT DISTINCT dropoff_location_id,
            dropoff_borough, dropoff_zone, dropoff_service_zone
     FROM staging.stg_trips
+    WHERE source_file = :'source_key'
+      AND reporting_period = :'reporting_period'
+      AND (NULLIF(:'start_date', '') IS NULL OR pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+      AND (NULLIF(:'end_date', '') IS NULL OR pickup_datetime::date <= NULLIF(:'end_date', '')::date)
 ) zones
 WHERE location_id IS NOT NULL
 ON CONFLICT (location_id) DO UPDATE SET
@@ -21,7 +29,11 @@ ON CONFLICT (location_id) DO UPDATE SET
 INSERT INTO warehouse.dim_vendor (vendor_id, vendor_name, member_type)
 SELECT DISTINCT vendor_id, 'Vendor ' || vendor_id::text, 'SOURCE'
 FROM staging.stg_trips
-WHERE vendor_id IS NOT NULL
+WHERE source_file = :'source_key'
+  AND reporting_period = :'reporting_period'
+  AND (NULLIF(:'start_date', '') IS NULL OR pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+  AND (NULLIF(:'end_date', '') IS NULL OR pickup_datetime::date <= NULLIF(:'end_date', '')::date)
+  AND vendor_id IS NOT NULL
 ON CONFLICT (vendor_id) DO NOTHING;
 
 INSERT INTO warehouse.dim_payment_type (payment_type_id, payment_type_name, member_type)
@@ -37,7 +49,11 @@ SELECT DISTINCT payment_type_id,
        END,
        'SOURCE'
 FROM staging.stg_trips
-WHERE payment_type_id IS NOT NULL
+WHERE source_file = :'source_key'
+  AND reporting_period = :'reporting_period'
+  AND (NULLIF(:'start_date', '') IS NULL OR pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+  AND (NULLIF(:'end_date', '') IS NULL OR pickup_datetime::date <= NULLIF(:'end_date', '')::date)
+  AND payment_type_id IS NOT NULL
 ON CONFLICT (payment_type_id) DO UPDATE SET
     payment_type_name = EXCLUDED.payment_type_name;
 
@@ -55,7 +71,11 @@ SELECT DISTINCT rate_code_id,
        END,
        'SOURCE'
 FROM staging.stg_trips
-WHERE rate_code_id IS NOT NULL
+WHERE source_file = :'source_key'
+  AND reporting_period = :'reporting_period'
+  AND (NULLIF(:'start_date', '') IS NULL OR pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+  AND (NULLIF(:'end_date', '') IS NULL OR pickup_datetime::date <= NULLIF(:'end_date', '')::date)
+  AND rate_code_id IS NOT NULL
 ON CONFLICT (rate_code_id) DO UPDATE SET
     rate_code_name = EXCLUDED.rate_code_name;
 
@@ -106,7 +126,11 @@ LEFT JOIN warehouse.dim_taxi_zone dz ON dz.location_id = s.dropoff_location_id
 LEFT JOIN warehouse.dim_vendor v ON v.vendor_id = s.vendor_id
 LEFT JOIN warehouse.dim_payment_type pt ON pt.payment_type_id = s.payment_type_id
 LEFT JOIN warehouse.dim_rate_code rc ON rc.rate_code_id = s.rate_code_id
-WHERE s.pickup_datetime IS NOT NULL
+WHERE s.source_file = :'source_key'
+  AND s.reporting_period = :'reporting_period'
+  AND (NULLIF(:'start_date', '') IS NULL OR s.pickup_datetime::date >= NULLIF(:'start_date', '')::date)
+  AND (NULLIF(:'end_date', '') IS NULL OR s.pickup_datetime::date <= NULLIF(:'end_date', '')::date)
+  AND s.pickup_datetime IS NOT NULL
   AND s.dropoff_datetime IS NOT NULL
   AND s.dropoff_datetime >= s.pickup_datetime
 ON CONFLICT (source_record_hash) DO NOTHING;

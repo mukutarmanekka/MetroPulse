@@ -32,6 +32,10 @@ flowchart TB
         DIMS[("warehouse dimensions<br/>date · hour · zone<br/>vendor · payment · rate")]
         FACTS[("warehouse facts<br/>fact_trips<br/>fact_weather_hourly")]
         AUDIT[("control.pipeline_runs<br/>execution audit")]
+        STAGES[("control.pipeline_stages<br/>stage timings / outcomes")]
+        MANIFEST[("control.source_manifest<br/>ETag / checksum watermark")]
+        SCHEMA[("control.source_schema_history<br/>schema fingerprints")]
+        RECON[("control.data_reconciliation<br/>source / Silver / fact counts")]
     end
 
     GOLD[("5. Gold analytical views<br/>daily · hourly · zone · route<br/>quality · out-of-period · weather")]
@@ -55,6 +59,12 @@ flowchart TB
     SPARK -. run metrics .-> AUDIT
     STAGING -. reconciliation .-> AUDIT
     FACTS -. row counts .-> AUDIT
+    INGEST -. SHA-256 / unchanged upload check .-> MANIFEST
+    SPARK -. source schema fingerprint .-> SCHEMA
+    AUDIT --> STAGES
+    STAGING -. source-to-Silver-to-fact counts .-> RECON
+    FACTS -. reconciliation .-> RECON
+    MANIFEST -. incremental watermark .-> INGEST
 ~~~
 
 ## Layer responsibilities
@@ -63,8 +73,10 @@ flowchart TB
 - NYC TLC Yellow Taxi trip records in Parquet.
 - TLC Taxi Zone Lookup in CSV.
 - Open-Meteo hourly observations in JSON.
-- Python ingestion uploads source objects to Silo/MinIO without mutating
-  source data. Bronze keys preserve source lineage.
+- Python ingestion hashes local files and skips uploads when the Bronze
+  object's stored SHA-256 metadata matches. Bronze keys preserve source lineage.
+- The batch runner compares object ETag/size with the successful source manifest;
+  unchanged source versions do not trigger a Spark rebuild.
 
 ### Silver
 PySpark reads Bronze through S3A, applies explicit type conversions, computes
@@ -82,7 +94,15 @@ not silently rewritten.
   dim_payment_type, and dim_rate_code.
 - warehouse.fact_trips: one row per valid, deduplicated TLC trip.
 - warehouse.fact_weather_hourly: one row per hourly weather observation.
-- control.pipeline_runs: batch execution status and row-count audit.
+- control.pipeline_runs: run mode, requested date range, start/end times,
+  duration, status, row counts, failure stage, and error metadata.
+- control.pipeline_stages: per-stage start/end times, duration, status,
+  input/output counts, and error details.
+- control.source_manifest: successful source-object versions and processing
+  watermark; updated only after the run succeeds.
+- control.source_schema_history: schema JSON and SHA-256 fingerprints.
+- control.data_reconciliation: source, deduplicated, Silver, quarantine,
+  weather, and warehouse count comparisons.
 
 ### Gold and dashboard
 Gold views expose daily mobility, hourly demand, pickup-zone demand, route

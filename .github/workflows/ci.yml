@@ -10,9 +10,23 @@ permissions:
   contents: read
 
 jobs:
-  quality:
-    name: Python quality and configuration
+  quality-and-integration:
+    name: Quality, Spark integrations, and configuration
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_DB: metropulse
+          POSTGRES_USER: metropulse
+          POSTGRES_PASSWORD: metropulse-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U metropulse -d metropulse"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -24,7 +38,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: Set up Java for local Spark tests
+      - name: Set up Java for Spark tests
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -43,5 +57,70 @@ jobs:
       - name: Compile Python modules
         run: python -m compileall -q src dashboard tests scripts
 
-      - name: Run unit and Spark data-quality tests
+      - name: Run unit and data-quality tests
         run: python -m pytest -q tests
+
+      - name: Start MinIO integration service
+        run: |
+          docker run -d --name metropulse-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=metropulse \
+            -e MINIO_ROOT_PASSWORD=metropulse-secret \
+            minio/minio:RELEASE.2025-02-07T23-21-09Z server /data
+
+      - name: Wait for integration services
+        env:
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: metropulse
+          POSTGRES_USER: metropulse
+          POSTGRES_PASSWORD: metropulse-password
+          S3_ENDPOINT: http://localhost:9000
+          S3_ACCESS_KEY: metropulse
+          S3_SECRET_KEY: metropulse-secret
+        run: |
+          python - <<'PY'
+          import os
+          import time
+          import boto3
+          import psycopg
+
+          for attempt in range(30):
+              try:
+                  with psycopg.connect(
+                      host=os.environ["POSTGRES_HOST"],
+                      port=os.environ["POSTGRES_PORT"],
+                      dbname=os.environ["POSTGRES_DB"],
+                      user=os.environ["POSTGRES_USER"],
+                      password=os.environ["POSTGRES_PASSWORD"],
+                  ):
+                      pass
+                  boto3.client(
+                      "s3",
+                      endpoint_url=os.environ["S3_ENDPOINT"],
+                      aws_access_key_id=os.environ["S3_ACCESS_KEY"],
+                      aws_secret_access_key=os.environ["S3_SECRET_KEY"],
+                  ).list_buckets()
+                  print("INTEGRATION_SERVICES_READY=SUCCESS")
+                  break
+              except Exception:
+                  if attempt == 29:
+                      raise
+                  time.sleep(2)
+          PY
+
+      - name: Test Spark to MinIO and PostgreSQL integrations
+        env:
+          METROPULSE_INTEGRATION: "1"
+          SPARK_MASTER: local[2]
+          POSTGRES_HOST: localhost
+          POSTGRES_PORT: "5432"
+          POSTGRES_DB: metropulse
+          POSTGRES_USER: metropulse
+          POSTGRES_PASSWORD: metropulse-password
+          S3_ENDPOINT: http://localhost:9000
+          S3_REGION: us-east-1
+          S3_ACCESS_KEY: metropulse
+          S3_SECRET_KEY: metropulse-secret
+          HADOOP_AWS_VERSION: 3.4.1
+          POSTGRES_JDBC_VERSION: 42.7.7
+        run: python -m pytest -q tests/integration

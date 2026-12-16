@@ -19,8 +19,28 @@ def main() -> int:
         "MINIO_ROOT_PASSWORD",
         "SILVER_RUN_ID",
         "TLC_REPORTING_PERIOD",
+        "TLC_SOURCE_KEY",
+        "WEATHER_SOURCE_KEY",
+        "BRONZE_BUCKET",
+        "SILVER_BUCKET",
+        "S3_ENDPOINT",
+        "S3_ACCESS_KEY",
+        "S3_SECRET_KEY",
     }
-    for path in (ENV_EXAMPLE, COMPOSE, WORKFLOW):
+    required_files = (
+        ENV_EXAMPLE, COMPOSE, WORKFLOW,
+        ROOT / "sql" / "15_reliability_control.sql",
+        ROOT / "src" / "operations" / "batch.py",
+        ROOT / "src" / "validation" / "schema_contracts.py",
+        ROOT / "tests" / "test_schema_contracts.py",
+        ROOT / "tests" / "integration" / "test_storage_integrations.py",
+        ROOT / "scripts" / "benchmark_pipeline.py",
+        ROOT / "scripts" / "run_benchmark.ps1",
+        ROOT / "scripts" / "test_idempotency.ps1",
+        ROOT / "scripts" / "test_recovery.ps1",
+        ROOT / "docs" / "reliability_runbook.md",
+    )
+    for path in required_files:
         if not path.is_file():
             raise SystemExit(f"Missing required configuration file: {path.relative_to(ROOT)}")
 
@@ -33,6 +53,12 @@ def main() -> int:
     missing = sorted(required - present)
     if missing:
         raise SystemExit(f".env.example is missing required keys: {', '.join(missing)}")
+
+    workflow_text = WORKFLOW.read_text(encoding="utf-8")
+    if "tests/integration" not in workflow_text or "minio/minio:" not in workflow_text:
+        raise SystemExit("CI workflow must run the Spark storage integration suite against MinIO")
+    if "postgres:" not in workflow_text or "METROPULSE_INTEGRATION" not in workflow_text:
+        raise SystemExit("CI workflow must provision PostgreSQL for Spark JDBC integration tests")
 
     compose_text = COMPOSE.read_text(encoding="utf-8")
     if "services:" not in compose_text or "postgres" not in compose_text:

@@ -12,7 +12,10 @@ SELECT
     s.source_file, s.source_record_hash
 FROM staging.stg_weather_hourly s
 JOIN warehouse.dim_date d ON d.full_date = s.weather_timestamp::date
-WHERE s.weather_timestamp IS NOT NULL
+WHERE s.source_file = :'source_key'
+  AND (NULLIF(:'start_date', '') IS NULL OR s.weather_timestamp::date >= NULLIF(:'start_date', '')::date)
+  AND (NULLIF(:'end_date', '') IS NULL OR s.weather_timestamp::date <= NULLIF(:'end_date', '')::date)
+  AND s.weather_timestamp IS NOT NULL
 ON CONFLICT (source_record_hash) DO NOTHING;
 
 CREATE OR REPLACE VIEW gold.weather_mobility_daily AS
