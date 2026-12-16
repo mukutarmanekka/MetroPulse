@@ -53,11 +53,11 @@ BEGIN
 
     IF trip_count = 0 THEN RAISE EXCEPTION 'No trip facts were loaded'; END IF;
     IF weather_count = 0 THEN RAISE EXCEPTION 'No weather facts were loaded'; END IF;
-    IF audit_status <> 'SUCCEEDED' THEN
+    IF audit_status IS DISTINCT FROM 'SUCCEEDED' THEN
         RAISE EXCEPTION 'Latest pipeline audit status is %, expected SUCCEEDED', audit_status;
     END IF;
-    IF reconciliation_status IS FALSE THEN
-        RAISE EXCEPTION 'Latest pipeline run % failed data reconciliation', audit_run_id;
+    IF reconciliation_status IS DISTINCT FROM TRUE THEN
+        RAISE EXCEPTION 'Latest pipeline run % has missing or failed data reconciliation', audit_run_id;
     END IF;
     IF gold_view_count <> 7 THEN
         RAISE EXCEPTION 'Expected 7 Gold views, found %', gold_view_count;
