@@ -108,7 +108,7 @@ jobs:
                   time.sleep(2)
           PY
 
-      - name: Test Spark to MinIO and PostgreSQL integrations
+      - name: Test Spark to S3-compatible storage and PostgreSQL integrations
         env:
           METROPULSE_INTEGRATION: "1"
           SPARK_MASTER: local[2]

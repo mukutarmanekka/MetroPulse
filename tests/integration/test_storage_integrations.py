@@ -10,7 +10,7 @@ from src.storage.spark_session import get_spark, stop_spark
 
 pytestmark = pytest.mark.skipif(
     os.getenv("METROPULSE_INTEGRATION") != "1",
-    reason="Set METROPULSE_INTEGRATION=1 with PostgreSQL and MinIO services available",
+    reason="Set METROPULSE_INTEGRATION=1 with PostgreSQL and an S3-compatible object store available",
 )
 
 

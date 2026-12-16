@@ -90,13 +90,13 @@ The TLC and weather transforms validate required columns/fields before processin
 
 ## Integration tests
 
-The CI workflow provisions PostgreSQL and MinIO services and runs actual Spark Parquet round-trip and Spark JDBC round-trip tests. Local unit tests remain independent of Docker:
+The CI workflow provisions PostgreSQL and the Silo S3-compatible object-store service and runs actual Spark Parquet round-trip against Silo and Spark JDBC round-trip tests. Local unit tests remain independent of Docker:
 
 ```powershell
 python -m pytest -q tests
 ```
 
-To run the integration suite locally, start the project services, set METROPULSE_INTEGRATION=1 and point the integration environment variables at the running PostgreSQL and MinIO endpoints:
+To run the integration suite locally, start the project services, set METROPULSE_INTEGRATION=1 and point the integration environment variables at the running PostgreSQL and S3-compatible object-store endpoints:
 
 ```powershell
 $env:METROPULSE_INTEGRATION = '1'
