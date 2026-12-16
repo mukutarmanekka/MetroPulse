@@ -1,3 +1,4 @@
+import hashlib
 import os
 from pathlib import Path
 
@@ -22,8 +23,25 @@ def ensure_bucket(client, bucket: str) -> None:
 def upload_file(client, bucket: str, local_path: Path, object_key: str) -> None:
     if not local_path.is_file():
         raise FileNotFoundError(f"Dataset not found: {local_path}")
-    client.upload_file(str(local_path), bucket, object_key)
-    print(f"UPLOADED s3://{bucket}/{object_key}")
+    digest = hashlib.sha256()
+    with local_path.open("rb") as source:
+        for chunk in iter(lambda: source.read(8 * 1024 * 1024), b""):
+            digest.update(chunk)
+    checksum = digest.hexdigest()
+    try:
+        existing = client.head_object(Bucket=bucket, Key=object_key)
+        if existing.get("Metadata", {}).get("source-sha256") == checksum:
+            print(f"UNCHANGED s3://{bucket}/{object_key}")
+            return
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "")
+        if code not in {"404", "NoSuchKey", "NotFound"}:
+            raise
+    client.upload_file(
+        str(local_path), bucket, object_key,
+        ExtraArgs={"Metadata": {"source-sha256": checksum}},
+    )
+    print(f"UPLOADED s3://{bucket}/{object_key} sha256={checksum}")
 
 
 def get_s3_client():

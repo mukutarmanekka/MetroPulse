@@ -23,13 +23,20 @@ DECLARE
     trip_count BIGINT;
     weather_count BIGINT;
     audit_status TEXT;
+    audit_run_id BIGINT;
+    reconciliation_status BOOLEAN;
     gold_view_count INTEGER;
 BEGIN
     SELECT COUNT(*) INTO trip_count FROM warehouse.fact_trips;
     SELECT COUNT(*) INTO weather_count FROM warehouse.fact_weather_hourly;
-    SELECT status INTO audit_status
+    SELECT run_id, status INTO audit_run_id, audit_status
     FROM control.pipeline_runs
     ORDER BY run_id DESC
+    LIMIT 1;
+    SELECT reconciled INTO reconciliation_status
+    FROM control.data_reconciliation
+    WHERE run_id = audit_run_id
+    ORDER BY reconciliation_id DESC
     LIMIT 1;
     SELECT COUNT(*) INTO gold_view_count
     FROM information_schema.views
@@ -48,6 +55,9 @@ BEGIN
     IF weather_count = 0 THEN RAISE EXCEPTION 'No weather facts were loaded'; END IF;
     IF audit_status <> 'SUCCEEDED' THEN
         RAISE EXCEPTION 'Latest pipeline audit status is %, expected SUCCEEDED', audit_status;
+    END IF;
+    IF reconciliation_status IS FALSE THEN
+        RAISE EXCEPTION 'Latest pipeline run % failed data reconciliation', audit_run_id;
     END IF;
     IF gold_view_count <> 7 THEN
         RAISE EXCEPTION 'Expected 7 Gold views, found %', gold_view_count;

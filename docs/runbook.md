@@ -38,10 +38,18 @@ powershell -ExecutionPolicy Bypass -File scripts\run_batch.ps1
 ```
 
 Set `TLC_REPORTING_PERIOD`, `TLC_SOURCE_KEY`, `TLC_ZONE_KEY`, and
-`WEATHER_SOURCE_KEY` in `.env` to the source objects for the batch. Use a new
-`SILVER_RUN_ID` for each intentional rebuild so previous Silver outputs remain
-available for comparison. The staging loaders replace only the selected trip
-period or weather source object; they do not truncate unrelated staging data.
+`WEATHER_SOURCE_KEY` in `.env` to the source objects for the batch. The batch
+runner generates a unique Silver run prefix automatically. Incremental mode
+skips unchanged source object versions; use an explicit backfill for a selected
+date range:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_batch.ps1 -Mode backfill -StartDate 2024-01-10 -EndDate 2024-01-20
+```
+
+The staging loaders replace only the selected trip/weather date range; they do
+not truncate unrelated staging data. See [the reliability runbook](reliability_runbook.md)
+for retry, reconciliation, schema drift, and idempotency procedures.
 
 ## Start the dashboard
 

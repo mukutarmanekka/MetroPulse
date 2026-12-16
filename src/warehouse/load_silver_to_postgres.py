@@ -23,6 +23,12 @@ def main() -> None:
 
     spark = get_spark("MetroPulse-Silver-To-PostgreSQL")
     silver = spark.read.parquet(silver_path).filter(F.col("reporting_period") == period)
+    start_date = os.getenv("TLC_RANGE_START_DATE")
+    end_date = os.getenv("TLC_RANGE_END_DATE")
+    if start_date:
+        silver = silver.filter(F.to_date("tpep_pickup_datetime") >= F.lit(start_date).cast("date"))
+    if end_date:
+        silver = silver.filter(F.to_date("tpep_pickup_datetime") <= F.lit(end_date).cast("date"))
 
     if "source_record_hash" not in silver.columns:
         source_fields = [
@@ -83,7 +89,16 @@ def main() -> None:
     }
     with psycopg.connect(**db) as connection:
         with connection.cursor() as cursor:
-            cursor.execute("DELETE FROM staging.stg_trips WHERE reporting_period = %s", (period,))
+            if start_date or end_date:
+                cursor.execute(
+                    """DELETE FROM staging.stg_trips
+                       WHERE reporting_period = %s
+                         AND (%s IS NULL OR pickup_datetime::date >= %s::date)
+                         AND (%s IS NULL OR pickup_datetime::date <= %s::date)""",
+                    (period, start_date, start_date, end_date, end_date),
+                )
+            else:
+                cursor.execute("DELETE FROM staging.stg_trips WHERE reporting_period = %s", (period,))
 
     jdbc_url = (
         f"jdbc:postgresql://{db['host']}:{db['port']}/{db['dbname']}"
