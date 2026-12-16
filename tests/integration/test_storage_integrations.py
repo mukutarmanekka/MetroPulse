@@ -4,8 +4,12 @@ import uuid
 import boto3
 import psycopg
 import pytest
+from dotenv import load_dotenv
 
 from src.storage.spark_session import get_spark, stop_spark
+
+
+load_dotenv()
 
 
 pytestmark = pytest.mark.skipif(
@@ -67,6 +71,7 @@ def test_spark_jdbc_round_trip_to_postgresql():
         "user": config["user"],
         "password": config["password"],
         "driver": "org.postgresql.Driver",
+        "options": "-c TimeZone=UTC",
     }
     spark = get_spark("MetroPulse-Integration-JDBC")
     try:

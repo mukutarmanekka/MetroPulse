@@ -22,6 +22,7 @@ def spark():
         .config("spark.ui.enabled", "false")
         .config("spark.driver.bindAddress", "127.0.0.1")
         .config("spark.driver.host", "127.0.0.1")
+        .config("spark.sql.session.timeZone", "UTC")
         .getOrCreate()
     )
     session.sparkContext.setLogLevel("ERROR")
@@ -62,7 +63,7 @@ def test_invalid_or_missing_timestamps_are_rejected(spark):
 def test_out_of_period_trips_are_flagged_but_not_lost(spark):
     rows = [
         (datetime(2024, 1, 15, 10, 0),),
-        (datetime(2024, 2, 1, 0, 0),),
+        (datetime(2024, 2, 1, 12, 0),),
         (None,),
     ]
     dataframe = spark.createDataFrame(rows, ["pickup_datetime"])
@@ -73,4 +74,4 @@ def test_out_of_period_trips_are_flagged_but_not_lost(spark):
 
     assert dataframe.count() == 3
     assert out_of_period.count() == 1
-    assert out_of_period.first()["pickup_datetime"] == datetime(2024, 2, 1, 0, 0)
+    assert out_of_period.first()["pickup_datetime"] == datetime(2024, 2, 1, 12, 0)

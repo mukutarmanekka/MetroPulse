@@ -23,6 +23,24 @@ Trip staging is replaced only for the selected source period/date range. Facts a
 
 The source manifest is committed only after the run stages, reconciliation, and Gold refresh succeed. A failed run therefore remains eligible for retry. If a failure happens after warehouse writes, rerunning is safe: staging is rebuilt for the same scope and the fact hash constraint prevents duplicate rows.
 
+Run the full-month idempotency check twice against the same inclusive date range, then compare warehouse snapshots:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test_idempotency.ps1 -StartDate 2024-01-01 -EndDate 2024-01-31
+```
+
+Run the controlled failure-and-retry recovery check:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test_recovery.ps1 -StartDate 2024-01-01 -EndDate 2024-01-01
+```
+
+Run the end-to-end warehouse assertions after the batch pipeline:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\test_e2e.ps1
+```
+
 Inspect the most recent executions:
 
 ```sql
@@ -96,12 +114,16 @@ The CI workflow provisions PostgreSQL and the Silo S3-compatible object-store se
 python -m pytest -q tests
 ```
 
-To run the integration suite locally, start the project services, set METROPULSE_INTEGRATION=1 and point the integration environment variables at the running PostgreSQL and S3-compatible object-store endpoints:
+To run the integration suite locally, start the project services and set METROPULSE_INTEGRATION=1. The integration module loads values from the local .env file when present; variables already set in the process environment take precedence:
 
 ```powershell
 $env:METROPULSE_INTEGRATION = '1'
 python -m pytest -q tests/integration
 ```
+
+## Spark resource profile
+
+The local Spark launcher defaults to a 4 GB driver heap (`SPARK_DRIVER_MEMORY=4g`) to handle the full January TLC source. The high-volume TLC transform persists intermediate DataFrames to disk rather than retaining two full copies in the JVM heap. Override `SPARK_DRIVER_MEMORY` in the environment when running on a machine with a different memory budget; keep enough physical memory available for the driver, PostgreSQL, and the object store together.
 
 ## Performance benchmark
 
@@ -111,7 +133,7 @@ Run the repeatable Spark hash-and-aggregation benchmark:
 powershell -ExecutionPolicy Bypass -File scripts\run_benchmark.ps1 -Sizes "10000,100000,500000"
 ```
 
-It writes artifacts/benchmark.json with input rows, elapsed seconds, output rows, and rows/second. Benchmark results are environment-specific; commit a result only with the machine/runtime context recorded in the JSON.
+It writes artifacts/benchmark.json with input rows, elapsed seconds, output rows, and rows/second. A separately retained verification run is available at artifacts/benchmark-verification-windows.json (Windows 11, Python 3.13.7, Spark 4.3.0, Java 17.0.21.1, 20 logical CPUs). That run processed 500,000 rows at 444,527.7 rows/second with 500,000 unique output records. Benchmark results are environment-specific; retain the machine/runtime context with every result.
 
 ## Common failures
 

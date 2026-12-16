@@ -1,0 +1,37 @@
+{
+  "benchmark": "MetroPulse Spark hash-and-aggregate",
+  "timestamp_utc": "2026-12-16T08:01:29.661490+00:00",
+  "python": "3.13.7",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "spark_version": "4.3.0",
+  "runtime": {
+    "java_version": "17.0.21.1",
+    "spark_master": "local[*]",
+    "shuffle_partitions": "4",
+    "processor": "Intel64 Family 6 Model 154 Stepping 3, GenuineIntel",
+    "logical_cpu_count": 20
+  },
+  "results": [
+    {
+      "input_rows": 10000,
+      "output_rows": 10000,
+      "unique_records": 10000,
+      "duration_seconds": 2.0574,
+      "rows_per_second": 4860.56
+    },
+    {
+      "input_rows": 100000,
+      "output_rows": 100000,
+      "unique_records": 100000,
+      "duration_seconds": 0.8799,
+      "rows_per_second": 113648.0
+    },
+    {
+      "input_rows": 500000,
+      "output_rows": 500000,
+      "unique_records": 500000,
+      "duration_seconds": 1.1248,
+      "rows_per_second": 444527.7
+    }
+  ]
+}

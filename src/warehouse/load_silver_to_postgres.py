@@ -93,8 +93,8 @@ def main() -> None:
                 cursor.execute(
                     """DELETE FROM staging.stg_trips
                        WHERE reporting_period = %s
-                         AND (%s IS NULL OR pickup_datetime::date >= %s::date)
-                         AND (%s IS NULL OR pickup_datetime::date <= %s::date)""",
+                         AND (%s::date IS NULL OR pickup_datetime::date >= %s::date)
+                         AND (%s::date IS NULL OR pickup_datetime::date <= %s::date)""",
                     (period, start_date, start_date, end_date, end_date),
                 )
             else:
@@ -110,6 +110,7 @@ def main() -> None:
         "driver": "org.postgresql.Driver",
         "batchsize": "1000",
         "reWriteBatchedInserts": "true",
+        "options": "-c TimeZone=UTC",
     }
     row_count = output.count()
     output.coalesce(1).write.mode("append").jdbc(

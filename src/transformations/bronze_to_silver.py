@@ -83,7 +83,7 @@ def main() -> None:
         trips.withColumn("source_record_hash",
             F.sha2(F.to_json(F.struct(*[F.col(name) for name in hash_fields])), 256))
         .transform(deduplicate_source_rows)
-        .persist(StorageLevel.MEMORY_AND_DISK)
+        .persist(StorageLevel.DISK_ONLY)
     )
     deduplicated_rows = trips.count()
 
@@ -125,7 +125,7 @@ def main() -> None:
         .withColumn("is_total_amount_anomaly",
             F.col("total_amount").cast("double").isNull() | (F.col("total_amount").cast("double") < 0))
         .withColumn("processed_at", F.current_timestamp())
-        .persist(StorageLevel.MEMORY_AND_DISK)
+        .persist(StorageLevel.DISK_ONLY)
     )
     valid = enriched.filter(F.col("is_structurally_valid"))
     invalid = enriched.filter(~F.col("is_structurally_valid"))

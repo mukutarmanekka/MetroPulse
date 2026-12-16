@@ -46,8 +46,8 @@ def main() -> None:
                 cursor.execute(
                     """DELETE FROM staging.stg_weather_hourly
                        WHERE source_file = %s
-                         AND (%s IS NULL OR weather_timestamp::date >= %s::date)
-                         AND (%s IS NULL OR weather_timestamp::date <= %s::date)""",
+                         AND (%s::date IS NULL OR weather_timestamp::date >= %s::date)
+                         AND (%s::date IS NULL OR weather_timestamp::date <= %s::date)""",
                     (source_key, start_date, start_date, end_date, end_date),
                 )
             else:
@@ -59,6 +59,7 @@ def main() -> None:
         "driver": "org.postgresql.Driver",
         "batchsize": "2000",
         "reWriteBatchedInserts": "true",
+        "options": "-c TimeZone=UTC",
     }
     jdbc_url = f"jdbc:postgresql://{db['host']}:{db['port']}/{db['dbname']}"
     row_count = output.count()
