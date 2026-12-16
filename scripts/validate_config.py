@@ -55,7 +55,7 @@ def main() -> int:
         raise SystemExit(f".env.example is missing required keys: {', '.join(missing)}")
 
     workflow_text = WORKFLOW.read_text(encoding="utf-8")
-    if "tests/integration" not in workflow_text or "minio/minio:" not in workflow_text:
+    if "tests/integration" not in workflow_text or not any(image in workflow_text for image in ("pgsty/silo:", "minio/minio:")):
         raise SystemExit("CI workflow must run the Spark storage integration suite against MinIO")
     if "postgres:" not in workflow_text or "METROPULSE_INTEGRATION" not in workflow_text:
         raise SystemExit("CI workflow must provision PostgreSQL for Spark JDBC integration tests")
